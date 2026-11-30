@@ -1,0 +1,6 @@
+music/
+build/
+*.mp4
+!mist_screen_120s.mp4
+!rays_add_120s.mp4
+*.wav
