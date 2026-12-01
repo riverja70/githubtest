@@ -49,11 +49,19 @@ if not os.path.exists(audio):
         r = subprocess.run(["ffmpeg","-hide_banner","-i",f,"-af","loudnorm=I=-18:print_format=json","-f","null","-"],capture_output=True,text=True).stderr
         I = float(json.loads(r[r.rfind("{"):r.rfind("}")+1])["input_i"])
         ins += ["-i", f]; fc.append(f"[{i}:a]aresample=48000,volume={-18-I:.2f}dB[a{i}]")
-    prev = "a0"
-    for i in range(1, len(FILES)):
-        fc.append(f"[{prev}][a{i}]acrossfade=d={XA}:c1=tri:c2=tri[x{i}]"); prev = f"x{i}"
-    fc.append(f"[{prev}]afade=t=in:d=1.5,alimiter=limit=0.89,aresample=48000[out]")
-    run(["ffmpeg","-v","error","-y",*ins,"-filter_complex",";".join(fc),"-map","[out]","-c:a","pcm_s16le","-ar","48000",audio])
+    # level each track to its own WAV, then crossfade ONE track at a time (one big acrossfade chain can drop audio)
+    lev = []
+    for i, f in enumerate(FILES):
+        o = P("build", f"lev_{i:02d}.wav"); lev.append(o)
+        run(["ffmpeg","-v","error","-y","-i",f,"-af",fc[i].split("]",1)[1].rsplit("[",1)[0],"-ac","2","-c:a","pcm_s24le",o])
+    cur = lev[0]
+    for i in range(1, len(lev)):
+        o = P("build", f"chain_{i:02d}.wav")
+        run(["ffmpeg","-v","error","-y","-i",cur,"-i",lev[i],"-filter_complex",f"[0:a][1:a]acrossfade=d={XA}:c1=tri:c2=tri[x]","-map","[x]","-c:a","pcm_s24le",o])
+        cur = o
+    run(["ffmpeg","-v","error","-y","-i",cur,"-af","afade=t=in:d=1.5,alimiter=limit=0.89,aresample=48000","-c:a","pcm_s16le","-ar","48000",audio])
+    exp = sum(dur(f) for f in FILES) - XA*(len(FILES)-1)
+    if abs(dur(audio) - exp) > 2: raise SystemExit(f"Audio length {dur(audio):.1f}s, expected {exp:.1f}s - check the WAVs")
 starts, t = [], 0.0
 for f in FILES: starts.append(t); t += dur(f) - XA
 TOTAL = dur(audio)
