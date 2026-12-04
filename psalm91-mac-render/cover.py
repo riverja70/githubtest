@@ -23,11 +23,14 @@ STR = float(os.environ.get("WARM", "0.6"))   # grade strength (1 = full amber)
 orig = np.asarray(ImageEnhance.Contrast(src.crop((0, (sh-ch)/2, sw, (sh+ch)/2)).resize((W, H), Image.LANCZOS)).enhance(1.12)).astype(np.float32)/255
 a = a*STR + orig*vign*(1-STR)
 gr = a.mean(axis=2, keepdims=True); a = np.clip(gr + (a-gr)*0.85, 0, 1)   # slightly less saturated
-bg = Image.fromarray((a*255).astype(np.uint8))
+bg = Image.fromarray((a*255+0.5).astype(np.uint8))
 # gentle dark vignette at top so white text pops
-vg = Image.new("L", (W, H), 0); d = ImageDraw.Draw(vg)
-for y in range(1300): d.line((0, y, W, y), fill=int(60*(1-y/1300)**1.6))
-bg = Image.composite(Image.new("RGB", (W, H), (8, 14, 24)), bg, vg)
+_t = np.clip(1-np.arange(H)/1300, 0, 1)**1.6*0.22
+a2 = np.asarray(bg).astype(np.float32)/255*(1-_t[:, None, None])
+a2 = np.clip(0.5+(a2-0.5)*1.10, 0, 1)                                   # a touch more contrast
+a2 += (np.random.default_rng(1).random(a2.shape, dtype=np.float32)-0.5)/255*1.5   # dither: no banding
+bg = Image.fromarray((np.clip(a2, 0, 1)*255+0.5).astype(np.uint8))
+bg = bg.filter(ImageFilter.UnsharpMask(radius=3, percent=60, threshold=2))       # crisper detail
 txt = Image.new("RGBA", (W, H), (0,0,0,0)); dt = ImageDraw.Draw(txt)
 big = ImageFont.truetype(os.path.join(F, "PlayfairDisplay.ttf"), 360)
 try: big.set_variation_by_name("Black")
@@ -39,11 +42,11 @@ try: mid.set_variation_by_name("Bold")
 except Exception: pass
 small = ImageFont.truetype(os.path.join(F, "Anton.ttf"), 150)
 cx = W // 2
-dt.text((cx, 640), "UNDER HIS WINGS", font=big, fill=(255,247,228,255), anchor="mm")
+dt.text((cx, 640), "UNDER HIS WINGS", font=big, fill=(255,247,228,255), anchor="mm", stroke_width=4, stroke_fill=(40,24,10,255))
 dt.text((cx, 990), "PSALM 91", font=mid, fill=(250,196,70,255), anchor="mm")
 # shadow
 a = txt.split()[3]
-shad = Image.new("RGBA", (W, H), (0,0,0,0)); shad.putalpha(a.filter(ImageFilter.GaussianBlur(26)).point(lambda v: min(255, int(v*2.2))))
+shad = Image.new("RGBA", (W, H), (0,0,0,0)); shad.putalpha(a.filter(ImageFilter.GaussianBlur(14)).point(lambda v: min(255, int(v*1.25))))
 out = Image.alpha_composite(bg.convert("RGBA"), shad); out = Image.alpha_composite(out, txt)
 # red 3 HOURS badge, bottom right (clear of YouTube's time stamp bottom-right corner on thumbs: placed bottom-left)
 bd = ImageDraw.Draw(out)
@@ -52,6 +55,7 @@ x1, y0 = W - 170, 150; x0 = x1 - tw - 150
 bd.rounded_rectangle((x0, y0, x1, y0+230), radius=70, fill=(10,8,6,235), outline=(240,190,80,255), width=10)
 bd.text(((x0+x1)/2, y0+115), label, font=small, fill=(250,205,95,255), anchor="mm")
 out = out.convert("RGB")
-out.save(os.path.join(HERE, "cover_4k.jpg"), quality=94)
-out.resize((1280, 720), Image.LANCZOS).save(os.path.join(HERE, "cover_youtube_1280.jpg"), quality=92)
+out.save(os.path.join(HERE, "cover_4k.jpg"), quality=97, subsampling=0)
+out.save(os.path.join(HERE, "cover_4k.png"))
+out.resize((1280, 720), Image.LANCZOS).filter(ImageFilter.UnsharpMask(radius=1, percent=40, threshold=1)).save(os.path.join(HERE, "cover_youtube_1280.jpg"), quality=97, subsampling=0)
 print("cover OK")
