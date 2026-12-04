@@ -4,7 +4,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 HERE=os.path.dirname(os.path.abspath(__file__)); A=os.path.join(HERE,"assets"); os.makedirs(A,exist_ok=True)
 F=os.path.join(HERE,"fonts")+"/"
 V=json.load(open(os.path.join(HERE,"verses.json")))
-SW,D=1500,1150           # strip width, block height (one verse per block)
+SW,D=2700,1150           # strip width, block height (one verse per block)
 WH=1300                  # scroll window height
 GOLD=(246,208,128,255)
 def font(n,s,var=None):
@@ -13,14 +13,14 @@ def font(n,s,var=None):
         try: f.set_variation_by_name(var)
         except Exception: pass
     return f
-body=font("CormorantGaramond.ttf",112,"SemiBold"); rf=font("PlayfairDisplay.ttf",60,"Bold")
+body=font("CormorantGaramond.ttf",150,"Bold"); rf=font("PlayfairDisplay.ttf",72,"Bold")
 def block(ref,text):
     im=Image.new("RGBA",(SW,D),(0,0,0,0)); d=ImageDraw.Draw(im)
-    lines=textwrap.wrap(text,25); lh=126; th=84+lh*len(lines); y=(D-th)//2
+    lines=textwrap.wrap(text,34); lh=168; th=100+lh*len(lines); y=(D-th)//2
     # spaced gold reference
     r=ref.upper(); sp=8; ws=[d.textlength(c,font=rf) for c in r]; x=(SW-(sum(ws)+sp*(len(r)-1)))/2
     for c,w in zip(r,ws): d.text((x,y),c,font=rf,fill=GOLD); x+=w+sp
-    y+=92
+    y+=108
     for ln in lines:
         tw=d.textlength(ln,font=body); d.text(((SW-tw)/2,y),ln,font=body,fill=(255,255,255,250)); y+=lh
     a=im.split()[3]
