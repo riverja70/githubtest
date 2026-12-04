@@ -8,29 +8,45 @@ W, H = 3840, 2160
 src = Image.open(sys.argv[1]).convert("RGB")
 sw, sh = src.size; ch = sw * H / W
 bg = src.crop((0, (sh-ch)/2, sw, (sh+ch)/2)).resize((W, H), Image.LANCZOS)
-bg = ImageEnhance.Contrast(bg).enhance(1.08)
+bg = ImageEnhance.Contrast(bg).enhance(1.12)
+import numpy as np
+a = np.asarray(bg).astype(np.float32)/255
+lum = a.mean(axis=2, keepdims=True)
+warm = np.array([1.10, 0.86, 0.68], np.float32)            # amber / gold grade like the reference
+a = np.clip(a*warm*(0.55+0.55*lum), 0, 1)
+a = a**np.array([1.05, 1.12, 1.20], np.float32)             # lift reds, deepen blues into teal shadows
+yy, xx = np.mgrid[0:H, 0:W]; d = np.sqrt(((xx-0.5*W)/W)**2 + ((yy-0.45*H)/H)**2)
+glow = np.exp(-(d/0.22)**2)[..., None]*np.array([0.30, 0.17, 0.06], np.float32)   # warm sun glow
+vign = (1 - 0.45*np.clip((d-0.35)/0.45, 0, 1))[..., None]
+a = np.clip((a + glow)*vign, 0, 1)
+bg = Image.fromarray((a*255).astype(np.uint8))
 # gentle dark vignette at top so white text pops
 vg = Image.new("L", (W, H), 0); d = ImageDraw.Draw(vg)
-for y in range(1300): d.line((0, y, W, y), fill=int(110*(1-y/1300)**1.6))
+for y in range(1300): d.line((0, y, W, y), fill=int(60*(1-y/1300)**1.6))
 bg = Image.composite(Image.new("RGB", (W, H), (8, 14, 24)), bg, vg)
 txt = Image.new("RGBA", (W, H), (0,0,0,0)); dt = ImageDraw.Draw(txt)
-big = ImageFont.truetype(os.path.join(F, "Anton.ttf"), 470)
-mid = ImageFont.truetype(os.path.join(F, "PlayfairDisplay.ttf"), 190)
+big = ImageFont.truetype(os.path.join(F, "PlayfairDisplay.ttf"), 360)
+try: big.set_variation_by_name("Black")
+except Exception:
+    try: big.set_variation_by_name("Bold")
+    except Exception: pass
+mid = ImageFont.truetype(os.path.join(F, "PlayfairDisplay.ttf"), 210)
 try: mid.set_variation_by_name("Bold")
 except Exception: pass
 small = ImageFont.truetype(os.path.join(F, "Anton.ttf"), 150)
 cx = W // 2
-dt.text((cx, 560), "UNDER HIS WINGS", font=big, fill=(255,255,255,255), anchor="mm")
-dt.text((cx, 900), "PSALM 91", font=mid, fill=(255,214,130,255), anchor="mm")
+dt.text((cx, 640), "UNDER HIS WINGS", font=big, fill=(255,247,228,255), anchor="mm")
+dt.text((cx, 990), "PSALM 91", font=mid, fill=(250,196,70,255), anchor="mm")
 # shadow
 a = txt.split()[3]
-shad = Image.new("RGBA", (W, H), (0,0,0,0)); shad.putalpha(a.filter(ImageFilter.GaussianBlur(26)).point(lambda v: min(255, int(v*1.5))))
+shad = Image.new("RGBA", (W, H), (0,0,0,0)); shad.putalpha(a.filter(ImageFilter.GaussianBlur(26)).point(lambda v: min(255, int(v*2.2))))
 out = Image.alpha_composite(bg.convert("RGBA"), shad); out = Image.alpha_composite(out, txt)
 # red 3 HOURS badge, bottom right (clear of YouTube's time stamp bottom-right corner on thumbs: placed bottom-left)
 bd = ImageDraw.Draw(out)
 label = "3 HOURS"; tw = bd.textlength(label, font=small)
-x0, y0 = 170, H - 420; bd.rounded_rectangle((x0, y0, x0+tw+150, y0+250), radius=60, fill=(205,20,20,255))
-bd.text((x0+75+tw/2, y0+125), label, font=small, fill=(255,255,255,255), anchor="mm")
+x1, y0 = W - 170, 150; x0 = x1 - tw - 150
+bd.rounded_rectangle((x0, y0, x1, y0+230), radius=70, fill=(10,8,6,235), outline=(240,190,80,255), width=10)
+bd.text(((x0+x1)/2, y0+115), label, font=small, fill=(250,205,95,255), anchor="mm")
 out = out.convert("RGB")
 out.save(os.path.join(HERE, "cover_4k.jpg"), quality=94)
 out.resize((1280, 720), Image.LANCZOS).save(os.path.join(HERE, "cover_youtube_1280.jpg"), quality=92)

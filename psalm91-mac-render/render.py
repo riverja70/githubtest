@@ -2,7 +2,7 @@
 """Psalm 91 | 3-hour sleep / soaking video (clean-music remake) - 4K render (Mac).
 Run from this folder:  python3 render.py           (full 3h 4K)
                        TEST=90 python3 render.py   (first 90 s at 1080p, quick check)
-Env: MIX=<3h music mix>  (default ./Psalm91_v3_Music_Mix_3H.m4a)
+Env: MIX=<3h music mix>  (default ./Psalm91_v4_Music_Mix_3H.m4a)
      CLIP=<lake clip>    (default ./lake_clip.mp4, Seedance 10 s, start image only)
      COVER=<cover jpg>   (default ./cover_4k.jpg, frame 1 = thumbnail)
 Needs ffmpeg + Pillow. Run make_assets.py once first (verse strip + CTA banners)."""
@@ -14,7 +14,7 @@ W, H = (1920, 1080) if TEST else (3840, 2160)
 FPS = 30
 HERE = os.path.dirname(os.path.abspath(__file__))
 def P(*a): return os.path.join(HERE, *a)
-MIX = os.environ.get("MIX", P("Psalm91_v3_Music_Mix_3H.m4a"))
+MIX = os.environ.get("MIX", P("Psalm91_v4_Music_Mix_3H.m4a"))
 CLIP = os.environ.get("CLIP", P("lake_clip.mp4"))
 COVER = os.environ.get("COVER", P("cover_4k.jpg"))
 OPEN, LXF = 5.0, 2.0   # cover on screen (1 s hold + fade), loop seam crossfade
@@ -30,8 +30,8 @@ TRACKS = [
  ("0:11:39","Under His Wings","Psalm 91:4"), ("0:17:28","Dwell in Safety","Deuteronomy 33:12"),
  ("0:23:18","Abide in Him","1 John 2:28"), ("0:29:07","Green Pastures","Psalm 23:2"),
  ("0:34:57","Peace like a River","Isaiah 66:12"), ("0:40:46","The Secret of Thy Presence","Psalm 31:20"),
- ("0:46:36","The Secret Place of the Most High","Psalm 91:1"), ("0:52:25","Casting All Your Care upon Him","1 Peter 5:7"),
- ("0:58:15","Everlasting Arms","Deuteronomy 33:27"), ("1:04:04","Green Pastures","Psalm 23:2"),
+ ("0:46:36","The Secret Place of the Most High","Psalm 91:1"), ("0:52:25","Under His Wings","Psalm 91:4"),
+ ("0:58:15","Dwell in Safety","Deuteronomy 33:12"), ("1:04:04","Green Pastures","Psalm 23:2"),
  ("1:09:54","A Lamp unto My Feet","Psalm 119:105"), ("1:15:43","New Every Morning","Lamentations 3:23"),
  ("1:21:33","Great Is Thy Faithfulness","Lamentations 3:23"), ("1:27:22","Be Still, and Know","Psalm 46:10"),
  ("1:33:12","New Every Morning","Lamentations 3:23"), ("1:39:01","Great Is Thy Faithfulness","Lamentations 3:23"),
@@ -39,8 +39,8 @@ TRACKS = [
  ("1:56:30","Green Pastures","Psalm 23:2"), ("2:02:19","The Secret Place of the Most High","Psalm 91:1"),
  ("2:08:09","The Secret of Thy Presence","Psalm 31:20"), ("2:13:58","Peace like a River","Isaiah 66:12"),
  ("2:19:48","A Lamp unto My Feet","Psalm 119:105"), ("2:25:37","Beside the Still Waters","Psalm 23:2"),
- ("2:31:27","Everlasting Arms","Deuteronomy 33:27"), ("2:37:16","Under His Wings","Psalm 91:4"),
- ("2:43:06","Casting All Your Care upon Him","1 Peter 5:7"), ("2:48:55","Beside the Still Waters","Psalm 23:2"),
+ ("2:31:27","Abide in Him","1 John 2:28"), ("2:37:16","Under His Wings","Psalm 91:4"),
+ ("2:43:06","The Secret of Thy Presence","Psalm 31:20"), ("2:48:55","Beside the Still Waters","Psalm 23:2"),
  ("2:54:45","Be Still, and Know","Psalm 46:10"),
 ]
 def secs(s): h, m, x = map(int, s.split(":")); return h*3600 + m*60 + x
