@@ -88,7 +88,7 @@ for i, (ts, name, ref) in enumerate(TRACKS):
 # 4. scrolling Psalm 91 (exact KJV), upper left in the open sky: each verse holds HOLD s, glides up MOVE s
 import json
 VERSES = json.load(open(P("verses.json")))
-SW, D, WH, WX, WY = 1500, 1150, 1300, 160, -170          # 4K units
+SW, D, WH, WX, WY = 1500, 1150, 1300, 1170, -250         # 4K units
 HOLD, MOVE = 40.0, 6.0; T = HOLD + MOVE; CYC = T*len(VERSES)
 T0 = OPEN + 12.0
 TEND = FULL - 24.0

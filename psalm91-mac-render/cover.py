@@ -19,7 +19,7 @@ yy, xx = np.mgrid[0:H, 0:W]; d = np.sqrt(((xx-0.5*W)/W)**2 + ((yy-0.45*H)/H)**2)
 glow = np.exp(-(d/0.22)**2)[..., None]*np.array([0.30, 0.17, 0.06], np.float32)   # warm sun glow
 vign = (1 - 0.45*np.clip((d-0.35)/0.45, 0, 1))[..., None]
 a = np.clip((a + glow)*vign, 0, 1)
-STR = float(os.environ.get("WARM", "0.6"))   # grade strength (1 = full amber)
+STR = float(os.environ.get("WARM", "0.3"))   # grade strength (1 = full amber)
 orig = np.asarray(ImageEnhance.Contrast(src.crop((0, (sh-ch)/2, sw, (sh+ch)/2)).resize((W, H), Image.LANCZOS)).enhance(1.12)).astype(np.float32)/255
 a = a*STR + orig*vign*(1-STR)
 gr = a.mean(axis=2, keepdims=True); a = np.clip(gr + (a-gr)*0.85, 0, 1)   # slightly less saturated
@@ -42,8 +42,8 @@ try: mid.set_variation_by_name("Bold")
 except Exception: pass
 small = ImageFont.truetype(os.path.join(F, "Anton.ttf"), 150)
 cx = W // 2
-dt.text((cx, 640), "UNDER HIS WINGS", font=big, fill=(255,247,228,255), anchor="mm", stroke_width=4, stroke_fill=(40,24,10,255))
-dt.text((cx, 990), "PSALM 91", font=mid, fill=(250,196,70,255), anchor="mm")
+dt.text((cx, 470), "UNDER HIS WINGS", font=big, fill=(255,247,228,255), anchor="mm", stroke_width=4, stroke_fill=(40,24,10,255))
+dt.text((cx, 790), "PSALM 91", font=mid, fill=(250,196,70,255), anchor="mm")
 # shadow
 a = txt.split()[3]
 shad = Image.new("RGBA", (W, H), (0,0,0,0)); shad.putalpha(a.filter(ImageFilter.GaussianBlur(14)).point(lambda v: min(255, int(v*1.25))))
@@ -51,7 +51,7 @@ out = Image.alpha_composite(bg.convert("RGBA"), shad); out = Image.alpha_composi
 # red 3 HOURS badge, bottom right (clear of YouTube's time stamp bottom-right corner on thumbs: placed bottom-left)
 bd = ImageDraw.Draw(out)
 label = "3 HOURS"; tw = bd.textlength(label, font=small)
-x1, y0 = W - 170, 150; x0 = x1 - tw - 150
+x0, y0 = 170, H - 400; x1 = x0 + tw + 150
 bd.rounded_rectangle((x0, y0, x1, y0+230), radius=70, fill=(10,8,6,235), outline=(240,190,80,255), width=10)
 bd.text(((x0+x1)/2, y0+115), label, font=small, fill=(250,205,95,255), anchor="mm")
 out = out.convert("RGB")
