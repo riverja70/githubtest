@@ -19,6 +19,10 @@ yy, xx = np.mgrid[0:H, 0:W]; d = np.sqrt(((xx-0.5*W)/W)**2 + ((yy-0.45*H)/H)**2)
 glow = np.exp(-(d/0.22)**2)[..., None]*np.array([0.30, 0.17, 0.06], np.float32)   # warm sun glow
 vign = (1 - 0.45*np.clip((d-0.35)/0.45, 0, 1))[..., None]
 a = np.clip((a + glow)*vign, 0, 1)
+STR = float(os.environ.get("WARM", "0.6"))   # grade strength (1 = full amber)
+orig = np.asarray(ImageEnhance.Contrast(src.crop((0, (sh-ch)/2, sw, (sh+ch)/2)).resize((W, H), Image.LANCZOS)).enhance(1.12)).astype(np.float32)/255
+a = a*STR + orig*vign*(1-STR)
+gr = a.mean(axis=2, keepdims=True); a = np.clip(gr + (a-gr)*0.85, 0, 1)   # slightly less saturated
 bg = Image.fromarray((a*255).astype(np.uint8))
 # gentle dark vignette at top so white text pops
 vg = Image.new("L", (W, H), 0); d = ImageDraw.Draw(vg)
