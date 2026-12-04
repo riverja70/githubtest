@@ -33,16 +33,14 @@ bg = Image.fromarray((np.clip(a2, 0, 1)*255+0.5).astype(np.uint8))
 bg = bg.filter(ImageFilter.UnsharpMask(radius=3, percent=60, threshold=2))       # crisper detail
 txt = Image.new("RGBA", (W, H), (0,0,0,0)); dt = ImageDraw.Draw(txt)
 big = ImageFont.truetype(os.path.join(F, "PlayfairDisplay.ttf"), 360)
-try: big.set_variation_by_name("Black")
-except Exception:
-    try: big.set_variation_by_name("Bold")
-    except Exception: pass
+try: big.set_variation_by_name(os.environ.get("TITLE_WEIGHT", "SemiBold"))
+except Exception: pass
 mid = ImageFont.truetype(os.path.join(F, "PlayfairDisplay.ttf"), 210)
 try: mid.set_variation_by_name("Bold")
 except Exception: pass
 small = ImageFont.truetype(os.path.join(F, "Anton.ttf"), 150)
 cx = W // 2
-dt.text((cx, 470), "UNDER HIS WINGS", font=big, fill=(255,247,228,255), anchor="mm", stroke_width=4, stroke_fill=(40,24,10,255))
+dt.text((cx, 470), "UNDER HIS WINGS", font=big, fill=(255,247,228,255), anchor="mm", stroke_width=2, stroke_fill=(40,24,10,255))
 dt.text((cx, 790), "PSALM 91", font=mid, fill=(250,196,70,255), anchor="mm")
 # shadow
 a = txt.split()[3]
