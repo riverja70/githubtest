@@ -5,6 +5,7 @@ Run from this folder:  python3 render.py           (full 3h 4K)
 Env: MIX=<3h music mix>  (default ./Psalm91_v4_Music_Mix_3H.m4a)
      CLIP=<lake clip>    (default ./lake_clip.mp4, Seedance 10 s, start image only)
      COVER=<cover jpg>   (default ./cover_4k.jpg, frame 1 = thumbnail)
+     STILL=<4K still> (default ./lake_still_4k.png, used for the opening zoom-out)
 Needs ffmpeg + Pillow. Run make_assets.py once first (verse strip + CTA banners)."""
 import os, subprocess, math
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -17,7 +18,9 @@ def P(*a): return os.path.join(HERE, *a)
 MIX = os.environ.get("MIX", P("Psalm91_v4_Music_Mix_3H.m4a"))
 CLIP = os.environ.get("CLIP", P("lake_clip.mp4"))
 COVER = os.environ.get("COVER", P("cover_4k.jpg"))
-OPEN, LXF = 5.0, 2.0   # cover on screen (1 s hold + fade), loop seam crossfade
+OPEN, XF, LXF = 7.0, 1.5, 2.0   # opening (cover zoomed on mountains -> pull back), opening->loop crossfade, loop seam crossfade
+STILL = os.environ.get("STILL", P("lake_still_4k.png"))   # the 4K still the Seedance clip starts from
+ZOOM, ZCX, ZCY = 1.35, 0.50, 0.27                          # must match cover.py
 VENC = ["-c:v", "hevc_videotoolbox", "-b:v", "22M", "-tag:v", "hvc1"] if not TEST else ["-c:v", "libx264", "-crf", "20", "-preset", "veryfast"]
 if os.environ.get("ENC") == "x264": VENC = ["-c:v", "libx264", "-crf", "18", "-preset", "medium"]
 os.makedirs(P("build"), exist_ok=True)
@@ -58,7 +61,26 @@ if not os.path.exists(loop):
          "-map","[v]","-an","-c:v","libx264","-crf","12","-preset","medium","-pix_fmt","yuv444p",loop])
 print("loop", dur(loop), "s")
 
-# 2. opening: frame 1 = exact cover (hover hook / thumbnail), held 1 s, then its text fades into the moving lake (overlaid in step 5)
+# 2. opening: frame 1 = exact cover (zoomed in on the mountains), hold 1 s, title fades while the view eases back
+#    to the full scene (still), then crossfades into the moving lake at OPEN-XF
+opening = P("build", f"opening_{W}.mp4")
+if not os.path.exists(opening):
+    still = Image.open(STILL).convert("RGB"); sw0, sh = still.size
+    if sw0/sh > W/H: bw, chh = sh*W/H, sh
+    else: bw, chh = sw0, sw0*H/W
+    ox, oy = (sw0-bw)/2, (sh-chh)/2; sw = bw
+    cv = Image.open(COVER).convert("RGB").resize((W, H), Image.LANCZOS)
+    enc = subprocess.Popen(["ffmpeg","-v","error","-y","-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}","-r",str(FPS),"-i","-",
+                            "-c:v","libx264","-crf","12","-preset","fast","-pix_fmt","yuv444p",opening], stdin=subprocess.PIPE)
+    for i in range(int(OPEN*FPS)):
+        tt = i/FPS; e = 0.5-0.5*math.cos(math.pi*min(1, max(0, (tt-1.0)/(OPEN-1.5))))   # hold 1 s, ease out
+        z = ZOOM + (1.0-ZOOM)*e; cw, ch2 = sw/z, chh/z
+        x0 = ox + min(max(ZCX*sw-cw/2, 0), sw-cw); y0 = oy + min(max(ZCY*chh-ch2/2, 0), chh-ch2)
+        fr = still.resize((W, H), Image.BICUBIC, box=(x0, y0, x0+cw, y0+ch2))
+        a_ = 1.0 if tt < 1.0 else max(0.0, 1-(tt-1.0)/2.0)
+        if a_ > 0: fr = Image.blend(fr, cv, a_)
+        enc.stdin.write(fr.tobytes())
+    enc.stdin.close(); enc.wait()
 
 # 3. track name stamps: white bold Playfair + gold italic reference, soft shadow, lower left over the water; 7 s each
 F = P("fonts", "PlayfairDisplay.ttf"); k = W / 3840
@@ -108,10 +130,10 @@ if os.environ.get("CTA_TEST"): CTAS = [("cta_sub.png", 30), ("cta_amen.png", 60)
 CTAS = [(f, s) for f, s in CTAS if s + 9 < min(TOTAL, FULL - 20)]
 
 # 5. composite
-inputs = ["-loop", "1", "-t", str(OPEN), "-framerate", str(FPS), "-i", COVER, "-stream_loop", "-1", "-i", loop, "-i", MIX]
-fc = [f"[1:v]fps={FPS},trim=0:{TOTAL},setpts=PTS-STARTPTS,format=rgba,setsar=1[main]",
-      f"[0:v]scale={W}:{H}:flags=lanczos,setsar=1,format=rgba,fade=t=out:st=1:d={OPEN-1-1}:alpha=1[cov]",
-      "[main][cov]overlay=0:0:eof_action=pass[v00]"]
+inputs = ["-i", opening, "-stream_loop", "-1", "-i", loop, "-i", MIX]
+fc = [f"[0:v]fps={FPS},format=yuv444p,setsar=1,settb=AVTB[op]",
+      f"[1:v]fps={FPS},trim=0:{TOTAL},setpts=PTS-STARTPTS,format=yuv444p,setsar=1,settb=AVTB[main]",
+      f"[op][main]xfade=transition=fade:duration={XF}:offset={OPEN-XF},trim=0:{TOTAL},format=rgba[v00]"]
 strip_png = P("assets", "verse_strip.png")
 if k != 1:
     strip_png = P("build", f"verse_strip_{W}.png")

@@ -6,8 +6,15 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 HERE = os.path.dirname(os.path.abspath(__file__)); F = os.path.join(HERE, "fonts")
 W, H = 3840, 2160
 src = Image.open(sys.argv[1]).convert("RGB")
-sw, sh = src.size; ch = sw * H / W
-bg = src.crop((0, (sh-ch)/2, sw, (sh+ch)/2)).resize((W, H), Image.LANCZOS)
+sw0, sh = src.size
+if sw0/sh > W/H: sw, ch = sh*W/H, sh
+else: sw, ch = sw0, sw0*H/W
+ox, oy = (sw0-sw)/2, (sh-ch)/2
+ZOOM, ZCX, ZCY = float(os.environ.get("ZOOM", "1.35")), 0.50, 0.27   # cover is zoomed in on the mountains
+cw0, ch0 = sw/ZOOM, ch/ZOOM
+x0 = ox + min(max(ZCX*sw - cw0/2, 0), sw-cw0); y0 = oy + min(max(ZCY*ch - ch0/2, 0), ch-ch0)
+BOX = (x0, y0, x0+cw0, y0+ch0)
+bg = src.crop(BOX).resize((W, H), Image.LANCZOS)
 bg = ImageEnhance.Contrast(bg).enhance(1.12)
 import numpy as np
 a = np.asarray(bg).astype(np.float32)/255
@@ -20,7 +27,7 @@ glow = np.exp(-(d/0.22)**2)[..., None]*np.array([0.30, 0.17, 0.06], np.float32) 
 vign = (1 - 0.45*np.clip((d-0.35)/0.45, 0, 1))[..., None]
 a = np.clip((a + glow)*vign, 0, 1)
 STR = float(os.environ.get("WARM", "0.3"))   # grade strength (1 = full amber)
-orig = np.asarray(ImageEnhance.Contrast(src.crop((0, (sh-ch)/2, sw, (sh+ch)/2)).resize((W, H), Image.LANCZOS)).enhance(1.12)).astype(np.float32)/255
+orig = np.asarray(ImageEnhance.Contrast(src.crop(BOX).resize((W, H), Image.LANCZOS)).enhance(1.12)).astype(np.float32)/255
 a = a*STR + orig*vign*(1-STR)
 gr = a.mean(axis=2, keepdims=True); a = np.clip(gr + (a-gr)*0.85, 0, 1)   # slightly less saturated
 bg = Image.fromarray((a*255+0.5).astype(np.uint8))
